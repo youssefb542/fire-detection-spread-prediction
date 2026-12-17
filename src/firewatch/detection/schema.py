@@ -55,6 +55,8 @@ class Observation:
     lon: float | None = None
     lat: float | None = None
     position_sigma_m: float | None = None
+    # Scene context from the image (forest / vegetation segmentation), see detection/vegetation.py
+    scene: dict | None = None
     notes: list[str] = field(default_factory=list)
 
     @property

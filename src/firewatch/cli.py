@@ -2,7 +2,7 @@
 
     python -m firewatch.cli detector-data      # download the D-Fire subset
     python -m firewatch.cli train-detector     # fine-tune YOLO11n, evaluate on test
-    python -m firewatch.cli detect IMAGE       # run Model 1 on an image
+    python -m firewatch.cli detect IMAGE       # run Model 1 on an image (fire/smoke boxes + forest mask)
     python -m firewatch.cli train-spread       # simulate fires, train and evaluate Model 2
     python -m firewatch.cli demo               # Model 1 + Model 2 on the Gonfaron case study
 """
@@ -43,6 +43,19 @@ def cmd_detect(a):
     for d in dets:
         print(d)
     print("annotated:", save_annotated(Path(a.weights), a.image, OUTPUT_DIR / "detections" / Path(a.image).name, a.conf))
+    veg = _scene(a.image, dets, OUTPUT_DIR / "detections" / f"{Path(a.image).stem}_vegetation.png")
+    print("vegetation:", veg)
+
+
+def _scene(image, dets, overlay_path: Path | None = None) -> dict:
+    """Forest / vegetation segmentation of the image (step 4: fire, smoke AND forest)."""
+    from .detection.vegetation import analyse_vegetation, save_overlay
+
+    fire_boxes = [d.box_xyxy for d in dets if d.cls == "fire"]
+    res = analyse_vegetation(image, fire_boxes, keep_mask=overlay_path is not None)
+    if overlay_path is not None:
+        save_overlay(image, res, overlay_path, [(d.cls, d.confidence, d.box_xyxy) for d in dets])
+    return res.to_dict()
 
 
 def _landscape(offline: bool):
@@ -65,6 +78,7 @@ def cmd_train_spread(a):
     land = _landscape(a.offline)
     s = replace(DEFAULT_SPREAD, n_fires=a.n_fires)
     viz.plot_landscape(land, OUTPUT_DIR / "figures" / "landscape.png")
+    viz.plot_canopy(land, OUTPUT_DIR / "figures" / "canopy_height.png")
     rng = np.random.default_rng(123)
     hist = simulate(land, random_weather(rng, hours=8), random_ignition(land, rng), 6, s, rng)
     viz.plot_history(land, hist.arrival_min, OUTPUT_DIR / "figures" / "simulated_fire_example.png",
@@ -120,14 +134,29 @@ def cmd_demo(a):
         dets = [Detection("fire", 0.81, (520, 300, 600, 360), 1280, 720),
                 Detection("smoke", 0.74, (470, 120, 680, 310), 1280, 720)]
         version = "EXAMPLE detection, not a real model output"
-    obs = Observation(timestamp=DEFAULT_AREA.event_start, camera=cam, detections=dets, model_version=version,
-                      conf_threshold=a.conf, geo_method=a.geo_method,
-                      lon=a.pin_lon, lat=a.pin_lat, position_sigma_m=a.pin_sigma)
-    estimates = estimate_spread(obs, land, model, weather, n_samples=a.samples)
-    text = text_report(obs, weather, estimates, land.grid.cell, wsource)
-    print(text)
     out = OUTPUT_DIR / "demo"
     out.mkdir(parents=True, exist_ok=True)
+    scene = _scene(a.image, dets, out / "scene_vegetation.png") if a.image else None
+    obs = Observation(timestamp=DEFAULT_AREA.event_start, camera=cam, detections=dets, model_version=version,
+                      conf_threshold=a.conf, geo_method=a.geo_method,
+                      lon=a.pin_lon, lat=a.pin_lat, position_sigma_m=a.pin_sigma, scene=scene)
+    estimates = estimate_spread(obs, land, model, weather, n_samples=a.samples)
+
+    # Fire behaviour (rate of spread, Byram intensity, flame length/height) from a simulator ensemble
+    # started at the same plausible positions, with the case-study weather.
+    from .coupling import simulate_from_observation
+    from .spread.behaviour import behaviour_summary, flame_length_map
+
+    arrivals = simulate_from_observation(obs, land, weather, n_runs=a.behaviour_runs, hours=6)
+    wind0 = float(weather.iloc[0].wind_speed_10m)
+    behaviour = {h: behaviour_summary(arrivals, land.landcover, land.canopy_h, land.grid.cell, wind0, h * 60)
+                 for h in (1, 3, 6)} if arrivals else None
+    text = text_report(obs, weather, estimates, land.grid.cell, wsource, behaviour, land.sources)
+    print(text)
+    if arrivals:
+        viz.plot_flame_length(land, flame_length_map(arrivals, land.landcover, land.grid.cell, 6 * 60),
+                              out / "flame_length_6h.png")
+        (out / "fire_behaviour.json").write_text(json.dumps({f"{h}h": b for h, b in behaviour.items()}, indent=2))
     (out / "situation_report.txt").write_text(text, encoding="utf-8")
     (out / "observation.json").write_text(json.dumps(obs.to_dict(), indent=2))
     write_geotiffs(land, estimates, out)
@@ -168,7 +197,9 @@ def main(argv=None):
     s.add_argument("--conf", type=float, default=0.25); s.add_argument("--offline", action="store_true")
     s.add_argument("--geo-method", default="camera_bearing", choices=["none", "camera_bearing", "map_pin", "orthophoto"])
     s.add_argument("--pin-lon", type=float); s.add_argument("--pin-lat", type=float); s.add_argument("--pin-sigma", type=float)
-    s.add_argument("--samples", type=int, default=24); s.set_defaults(fn=cmd_demo)
+    s.add_argument("--samples", type=int, default=24)
+    s.add_argument("--behaviour-runs", type=int, default=12, help="simulator runs for fire-behaviour indicators")
+    s.set_defaults(fn=cmd_demo)
 
     a = p.parse_args(argv)
     a.fn(a)

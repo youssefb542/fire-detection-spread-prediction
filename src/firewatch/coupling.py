@@ -114,3 +114,22 @@ def estimate_spread(obs: Observation, land: Landscape, model: SpreadModel, weath
             acc += model.predict_map(land, seed_mask(grid, x, y), weather, t_min=0, horizon_h=h)
         out.append(SpreadEstimate(h, acc / len(xs), len(xs), sigma, status, list(notes)))
     return out
+
+
+def simulate_from_observation(obs: Observation, land: Landscape, weather: pd.DataFrame, n_runs: int = 12,
+                              hours: float = 6, seed: int = 0) -> list[np.ndarray]:
+    """Arrival-time fields (minutes) of simulator runs started at plausible fire positions.
+
+    Used for indicative fire-behaviour quantities (rate of spread, intensity,
+    flame length), not for the spread probabilities, which come from Model 2.
+    """
+    from .config import DEFAULT_SPREAD
+    from .spread.simulator import simulate
+
+    xs, ys, _ = position_samples(obs, land.grid, land, n=n_runs, seed=seed)
+    rng = np.random.default_rng(seed)
+    out = []
+    for x, y in zip(xs, ys):
+        r, c = land.grid.xy_to_rc(x, y)
+        out.append(simulate(land, weather, (int(r), int(c)), hours, DEFAULT_SPREAD, rng).arrival_min)
+    return out

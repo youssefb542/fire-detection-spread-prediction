@@ -44,12 +44,16 @@ class StudyArea:
 class SpreadSettings:
     """Parameters of the stochastic cellular automaton used to create examples."""
 
-    step_min: int = 10           # simulation time step
-    burn_steps: int = 6          # how many steps a cell keeps burning (1 h)
-    p0: float = 0.12             # base ignition probability per burning neighbour and step
-    wind_c1: float = 0.045       # wind effect, Alexandridis et al. (2008) form
-    wind_c2: float = 0.131
-    slope_a: float = 0.078       # slope effect coefficient (per degree)
+    # Calibrated so that the head-fire rate of spread in dry, fully flammable
+    # fuel follows the "10 % wind speed rule of thumb" (Cruz & Alexander, 2019):
+    # ~0.9 / 2.5 / 5.5 km/h for 4 / 8 / 12 m/s of wind (rule: 1.4 / 2.9 / 4.3).
+    step_min: float = 0.5        # simulation time step (minutes); 50 m per step = 6 km/h maximum
+    burn_steps: int = 120        # how many steps a cell keeps burning (1 h)
+    p0: float = 0.005            # base ignition probability per burning neighbour and step
+    wind_c1: float = 0.36        # wind effect, Alexandridis et al. (2008) functional form
+    wind_c2: float = 0.26
+    slope_a: float = 0.078       # slope effect coefficient (per degree), Alexandridis et al. (2008)
+    canopy_b: float = 0.02       # extra flammability per metre of canopy height (capped at 25 m)
     n_fires: int = 60            # simulated fires used to build the training table
     samples_per_time: int = 400  # unaffected cells sampled per observation time
     seed: int = 0

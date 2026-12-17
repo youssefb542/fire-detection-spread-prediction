@@ -31,7 +31,7 @@ def weather_summary(weather: pd.DataFrame) -> dict:
 
 
 def text_report(obs: Observation, weather: pd.DataFrame, estimates: list[SpreadEstimate], cell_m: float,
-                weather_source: str) -> str:
+                weather_source: str, behaviour: dict | None = None, landscape_sources: dict | None = None) -> str:
     w = weather_summary(weather)
     lines = ["=== OBSERVATION (Model 1, what the camera saw) ==="]
     lines.append(f"Time {obs.timestamp} | camera {obs.camera.camera_id} at {obs.camera.lat:.4f}, {obs.camera.lon:.4f}")
@@ -41,6 +41,11 @@ def text_report(obs: Observation, weather: pd.DataFrame, estimates: list[SpreadE
     if not obs.detections:
         lines.append("  - nothing above threshold")
     lines.append(f"Geolocation method: {obs.geo_method}")
+    if obs.scene:
+        sc = obs.scene
+        near = "n/a" if sc.get("fuel_near_fire") is None else f"{sc['fuel_near_fire']:.0%}"
+        lines.append(f"Scene ({sc['method']}): forest {sc['forest_frac']:.0%} of the image, low vegetation "
+                     f"{sc['low_vegetation_frac']:.0%}, vegetation around the fire box {near}")
     lines.append("")
     lines.append(f"=== WEATHER CONTEXT ({weather_source}) ===")
     lines.append(f"Temperature {w['temperature_c']} C | humidity {w['rh_pct']}% | wind {w['wind_ms']} m/s from {w['wind_from_deg']} deg")
@@ -64,5 +69,19 @@ def text_report(obs: Observation, weather: pd.DataFrame, estimates: list[SpreadE
                      f"{estimates[0].n_position_samples} Monte-Carlo positions")
         for note in estimates[0].notes:
             lines.append(f"note: {note}")
+    if behaviour:
+        lines.append("")
+        lines.append("=== FIRE BEHAVIOUR (indicative, simulator ensemble + Byram 1959) ===")
+        for h, b in behaviour.items():
+            if not b:
+                continue
+            lines.append(f"{h} h: rate of spread median {b['ros_kmh_median']} km/h (p90 {b['ros_kmh_p90']}) | "
+                         f"intensity median {b['intensity_kw_m_median']} kW/m (p90 {b['intensity_kw_m_p90']})")
+            lines.append(f"     flame length median {b['flame_length_m_median']} m (p90 {b['flame_length_m_p90']}) | "
+                         f"flame height median {b['flame_height_m_median']} m (p90 {b['flame_height_m_p90']}) | "
+                         f"crown-fire share {b['crown_fire_share']:.0%} | vegetation height {b['canopy_h_m_median_burned']} m")
+        lines.append("Orders of magnitude only: literature fuel loads per land-cover class, not field data.")
+    if landscape_sources:
+        lines.append(f"Layers: {landscape_sources}")
     lines.append("This is a research prototype, not an operational alert. Human confirmation required.")
     return "\n".join(lines)

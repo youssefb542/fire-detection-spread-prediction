@@ -20,7 +20,8 @@ from .http import request
 from ..config import DATA_DIR
 from ..geo import Grid
 
-OVERPASS_URL = "https://overpass-api.de/api/interpreter"
+OVERPASS_URLS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter",
+                 "https://overpass.private.coffee/api/interpreter"]
 CAMERAS_FILE = DATA_DIR / "surveillance-zone-france-from-openstreetmap.geojson"
 ROUTE500_GLOB = "ROUTE500*/**/RESEAU_ROUTIER/TRONCON_ROUTE.shp"
 MAJOR_HIGHWAYS = "motorway|trunk|primary|secondary|tertiary|motorway_link|trunk_link|primary_link"
@@ -32,9 +33,14 @@ def _bbox_str(grid: Grid) -> str:
 
 
 def _overpass(query: str) -> dict:
-    r = request("POST", OVERPASS_URL, data={"data": query}, timeout=180)
-    r.raise_for_status()
-    return r.json()
+    """Query the public Overpass mirrors in turn (they are often busy)."""
+    last = None
+    for url in OVERPASS_URLS:
+        try:
+            return request("POST", url, data={"data": query}, timeout=180, retries=2).json()
+        except Exception as exc:  # try the next mirror
+            last = exc
+    raise last
 
 
 def load_cameras(grid: Grid, path: Path = CAMERAS_FILE):
@@ -65,6 +71,9 @@ def load_roads(grid: Grid, data_dir: Path = DATA_DIR):
     from shapely.geometry import LineString
 
     w, s, e, n = grid.lonlat_bbox()
+    cache = Path(data_dir) / "roads" / f"osm_roads_{w:.4f}_{s:.4f}_{e:.4f}_{n:.4f}.geojson"
+    if cache.exists():
+        return gpd.read_file(cache)
     shp = next(Path(data_dir).glob(ROUTE500_GLOB), None) if Path(data_dir).exists() else None
     if shp is not None:
         roads = gpd.read_file(shp, encoding="cp1252").to_crs(4326).cx[w:e, s:n]
@@ -82,6 +91,9 @@ def load_roads(grid: Grid, data_dir: Path = DATA_DIR):
     gdf = gpd.GeoDataFrame(rows, geometry="geometry", crs=4326) if rows else gpd.GeoDataFrame(
         {"geometry": []}, geometry="geometry", crs=4326)
     gdf["source"] = "OpenStreetMap (Overpass)"
+    if len(gdf):
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        gdf.to_file(cache, driver="GeoJSON")
     return gdf
 
 

@@ -18,7 +18,7 @@ from .landscape import Landscape
 
 FEATURES = [
     "dist_front_m", "log_dist_front", "downwind_align", "upslope_align", "wind_speed",
-    "wind_x_align_over_dist", "fuel", "fuel_mean_250m", "slope", "dryness", "angstrom",
+    "wind_x_align_over_dist", "fuel", "fuel_mean_250m", "canopy_h_m", "slope", "dryness", "angstrom",
     "burning_frac_250m", "front_size_cells", "road_dist_m", "horizon_h",
 ]
 
@@ -68,6 +68,7 @@ def cell_features(land: Landscape, burned: np.ndarray, weather: pd.DataFrame, t_
         "wind_x_align_over_dist": wind_speed * align * horizon_h * 3600 / (d + g.cell),
         "fuel": land.fuel[rows, cols],
         "fuel_mean_250m": fuel_mean[rows, cols],
+        "canopy_h_m": land.canopy_h[rows, cols],
         "slope": land.slope[rows, cols],
         "dryness": dry,
         "angstrom": angs,

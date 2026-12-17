@@ -80,6 +80,29 @@ def plot_estimates(land: Landscape, estimates, target: Path, start_xy=None, came
     return target
 
 
+def plot_flame_length(land: Landscape, flame_len: np.ndarray, target: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(6.2, 5.4))
+    ext = _extent_km(land)
+    ax.imshow(land.fuel, cmap="Greys", alpha=0.3, extent=ext)
+    im = ax.imshow(np.ma.masked_invalid(flame_len), cmap="YlOrRd", vmin=0, vmax=np.nanpercentile(flame_len, 98)
+                   if np.isfinite(flame_len).any() else 1, extent=ext)
+    fig.colorbar(im, ax=ax, fraction=0.046, label="flame length (m), indicative")
+    ax.set_title("mean flame length within 6 h (Byram 1959) [model output]", fontsize=10)
+    ax.set_xlabel("km"); ax.set_ylabel("km")
+    fig.tight_layout(); target.parent.mkdir(parents=True, exist_ok=True); fig.savefig(target, dpi=110); plt.close(fig)
+    return target
+
+
+def plot_canopy(land: Landscape, target: Path) -> Path:
+    fig, ax = plt.subplots(figsize=(6.2, 5.4))
+    im = ax.imshow(land.canopy_h, cmap="Greens", vmin=0, vmax=25, extent=_extent_km(land))
+    fig.colorbar(im, ax=ax, fraction=0.046, label="mean vegetation height (m)")
+    ax.set_title(f"canopy height ({land.sources.get('canopy_height')}, Meta/WRI 1 m -> 50 m)", fontsize=10)
+    ax.set_xlabel("km"); ax.set_ylabel("km")
+    fig.tight_layout(); target.parent.mkdir(parents=True, exist_ok=True); fig.savefig(target, dpi=110); plt.close(fig)
+    return target
+
+
 def plot_reliability(y, p, target: Path, bins: int = 10) -> Path:
     edges = np.linspace(0, 1, bins + 1)
     idx = np.clip(np.digitize(p, edges) - 1, 0, bins - 1)

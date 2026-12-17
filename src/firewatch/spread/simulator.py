@@ -6,12 +6,15 @@ on real (or synthetic) land cover, terrain and weather. The automaton follows
 Alexandridis et al. (2008), "A cellular automata model for forest fire spread
 prediction: the case of the wildfire that swept through Spetses Island":
 
-    p_burn = p0 * fuel * dryness * p_wind * p_slope
+    p_burn = p0 * fuel * (1 + b * canopy_height) * dryness * p_wind * p_slope
 
 with p_wind = exp(c1 V) * exp(c2 V (cos(theta) - 1)) and
 p_slope = exp(a * slope_angle) between neighbouring cells.
 
-All coefficients are teaching values; they are not calibrated on French fires.
+p0, c1 and c2 are recalibrated (see ``config.SpreadSettings``) so that the
+head-fire rate of spread follows the 10 % wind speed rule of thumb of
+Cruz & Alexander (2019) for dry fuels; they are not calibrated on observed
+French fire perimeters.
 A model trained on these histories learns to emulate this simulator, which is
 the honest scope of the prototype (see README, "Limitations").
 """
@@ -78,7 +81,8 @@ def ignition_probability_kernel(land: Landscape, wind_speed: float, wind_from_de
         rise = (land.elevation - z_src) / (land.grid.cell * OFFSET_DIST[k])
         slope_deg = np.nan_to_num(np.rad2deg(np.arctan(rise)))
         p_slope = np.exp(s.slope_a * slope_deg)
-        out[k] = s.p0 * land.fuel * dryness * p_wind[k] * p_slope
+        canopy = 1.0 + s.canopy_b * np.clip(land.canopy_h, 0, 25)
+        out[k] = s.p0 * land.fuel * canopy * dryness * p_wind[k] * p_slope
     return np.clip(out, 0.0, 1.0)
 
 
@@ -102,7 +106,7 @@ def simulate(land: Landscape, weather: pd.DataFrame, ignition_rc: tuple[int, int
     kernel, kernel_hour = None, None
     for step in range(1, n_steps + 1):
         t = step * s.step_min
-        hour = min(int((t - 1) // 60), len(weather) - 1)
+        hour = min(int(((step - 1) * s.step_min) // 60), len(weather) - 1)
         if hour != kernel_hour:
             w = weather.iloc[hour]
             dry = float(dryness_factor(w.temperature_2m, w.relative_humidity_2m, w.precipitation))

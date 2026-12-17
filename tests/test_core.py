@@ -118,7 +118,8 @@ def test_features_have_no_future_information(land):
 @pytest.fixture(scope="module")
 def trained(land):
     land = flat_land(land)
-    table = build_table(land, SpreadSettings(n_fires=12, samples_per_time=150), verbose=False)
+    fast = SpreadSettings(n_fires=12, samples_per_time=150, step_min=2, burn_steps=30, p0=0.02)
+    table = build_table(land, fast, verbose=False)
     model, report, _ = train_and_evaluate(table)
     return land, model, report
 

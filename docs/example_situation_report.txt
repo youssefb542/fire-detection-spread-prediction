@@ -1,0 +1,29 @@
+=== OBSERVATION (Model 1, what the camera saw) ===
+Time 2021-08-16T17:00 | camera A57-demo-cam at 43.3050, 6.2620
+Detector EXAMPLE detection, not a real model output, threshold 0.25
+  - fire  score 0.81 box (520, 300, 600, 360)
+  - smoke score 0.74 box (470, 120, 680, 310)
+Geolocation method: camera_bearing
+
+=== WEATHER CONTEXT (ERA5 via Open-Meteo) ===
+Temperature 31.9 C | humidity 25% | wind 8.2 m/s from 301 deg
+Smoke and fire pushed towards 121 deg (SE), ~30 km/h
+Angstrom index 0.76 -> very favourable to fire
+
+=== SPREAD ESTIMATE (Model 2, possible future, conditional on a real fire) ===
+1 h: area with P>=0.5: 0 ha | P>=0.2: 61 ha | max P 0.39 | status ok
+3 h: area with P>=0.5: 3 ha | P>=0.2: 568 ha | max P 0.53 | status ok
+6 h: area with P>=0.5: 19 ha | P>=0.2: 1008 ha | max P 0.55 | status ok
+Position uncertainty of the start point: ~559 m (1 sigma), 24 Monte-Carlo positions
+note: line of sight 56 deg +/- 2.0 deg, range unknown (300-3000 m): position is NOT a precise fire front
+
+=== FIRE BEHAVIOUR (indicative, simulator ensemble + Byram 1959) ===
+1 h: rate of spread median 1.19 km/h (p90 3.79) | intensity median 8825 kW/m (p90 28460)
+     flame length median 5.1 m (p90 8.7) | flame height median 3.3 m (p90 6.4) | crown-fire share 69% | vegetation height 8.6 m
+3 h: rate of spread median 0.86 km/h (p90 2.91) | intensity median 6364 kW/m (p90 21828)
+     flame length median 4.4 m (p90 7.7) | flame height median 2.7 m (p90 5.5) | crown-fire share 68% | vegetation height 9.8 m
+6 h: rate of spread median 0.67 km/h (p90 2.4) | intensity median 4895 kW/m (p90 18000)
+     flame length median 3.9 m (p90 7.0) | flame height median 2.3 m (p90 4.9) | crown-fire share 57% | vegetation height 8.3 m
+Orders of magnitude only: literature fuel loads per land-cover class, not field data.
+Layers: {'landcover': 'observed', 'elevation': 'observed', 'canopy_height': 'observed', 'roads': 'observed'}
+This is a research prototype, not an operational alert. Human confirmation required.

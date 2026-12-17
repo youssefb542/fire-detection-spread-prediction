@@ -1,0 +1,33 @@
+=== OBSERVATION (Model 1, what the camera saw) ===
+Time 2021-08-16T17:00 | camera A57-demo-cam at 43.3050, 6.2620
+Detector fire_smoke_model.pt, threshold 0.25
+  - fire  score 0.74 box (77, 77, 246, 156)
+  - fire  score 0.65 box (283, 93, 469, 174)
+  - fire  score 0.65 box (4, 113, 31, 133)
+  - smoke score 0.47 box (8, 0, 247, 89)
+  - smoke score 0.41 box (270, 0, 451, 107)
+Geolocation method: camera_bearing
+Scene (segformer-b0-ade20k): forest 64% of the image, low vegetation 2%, vegetation around the fire box 69%
+
+=== WEATHER CONTEXT (ERA5 via Open-Meteo) ===
+Temperature 31.9 C | humidity 25% | wind 8.2 m/s from 301 deg
+Smoke and fire pushed towards 121 deg (SE), ~30 km/h
+Angstrom index 0.76 -> very favourable to fire
+
+=== SPREAD ESTIMATE (Model 2, possible future, conditional on a real fire) ===
+1 h: area with P>=0.5: 0 ha | P>=0.2: 26 ha | max P 0.31 | status ok
+3 h: area with P>=0.5: 0 ha | P>=0.2: 358 ha | max P 0.37 | status ok
+6 h: area with P>=0.5: 30 ha | P>=0.2: 1062 ha | max P 0.56 | status ok
+Position uncertainty of the start point: ~614 m (1 sigma), 24 Monte-Carlo positions
+note: line of sight 44 deg +/- 7.9 deg, range unknown (300-3000 m): position is NOT a precise fire front
+
+=== FIRE BEHAVIOUR (indicative, simulator ensemble + Byram 1959) ===
+1 h: rate of spread median 1.13 km/h (p90 3.33) | intensity median 8466 kW/m (p90 24962)
+     flame length median 5.0 m (p90 8.2) | flame height median 3.2 m (p90 6.0) | crown-fire share 65% | vegetation height 7.1 m
+3 h: rate of spread median 0.82 km/h (p90 2.91) | intensity median 6000 kW/m (p90 21828)
+     flame length median 4.2 m (p90 7.7) | flame height median 2.6 m (p90 5.5) | crown-fire share 60% | vegetation height 8.9 m
+6 h: rate of spread median 0.65 km/h (p90 2.4) | intensity median 4622 kW/m (p90 18000)
+     flame length median 3.8 m (p90 7.0) | flame height median 2.3 m (p90 4.9) | crown-fire share 55% | vegetation height 6.5 m
+Orders of magnitude only: literature fuel loads per land-cover class, not field data.
+Layers: {'landcover': 'observed', 'elevation': 'observed', 'canopy_height': 'observed', 'roads': 'observed'}
+This is a research prototype, not an operational alert. Human confirmation required.
