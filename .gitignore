@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+*.egg-info/
+
+# Data, models and run outputs (downloaded or generated, never committed)
+/data/
+/runs/
+/outputs/
+*.pt
+*.onnx
+*.tif
+*.nc
+
+# Secrets
+.env
+.cdsapirc
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.ipynb_checkpoints/
