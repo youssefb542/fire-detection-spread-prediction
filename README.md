@@ -14,8 +14,8 @@ models, connected through time-stamped, georeferenced observations.
 *Model 2 output for an example detection by a (hypothetical) camera on the A57
 near Gonfaron, Var, on 16 August 2021 at 17:00, with real ERA5 weather (mistral
 8 m/s from the north-west), real land cover, vegetation height, terrain and
-roads. Cyan dots are the plausible fire positions along the camera line of
-sight (observation); the coloured field is a model output. Blue lines: roads.*
+roads. Black dots are the plausible fire positions along the camera line of
+sight (observation); the coloured field is a model output. Dark lines: roads.*
 
 ---
 

@@ -117,7 +117,7 @@ def save_overlay(image: Path | str, result: VegetationResult, target: Path, boxe
     fig, axs = plt.subplots(1, 2, figsize=(11, 4.2))
     axs[0].imshow(rgb); axs[0].set_title("image + YOLO boxes")
     for cls, conf, (x1, y1, x2, y2) in boxes:
-        col = "orangered" if cls == "fire" else "deepskyblue"
+        col = "orangered" if cls == "fire" else "#e8e2d6"
         axs[0].add_patch(plt.Rectangle((x1, y1), x2 - x1, y2 - y1, fill=False, color=col, lw=2))
         axs[0].text(x1, y1 - 4, f"{cls} {conf:.2f}", color=col, fontsize=8)
     over = np.zeros(rgb.shape[:2] + (4,))

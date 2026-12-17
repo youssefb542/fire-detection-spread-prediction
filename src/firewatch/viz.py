@@ -24,7 +24,7 @@ def plot_landscape(land: Landscape, target: Path, cameras_xy=None) -> Path:
     im = axs[0].imshow(land.fuel, cmap="YlGn", vmin=0, vmax=1, extent=ext)
     axs[0].set_title(f"fuel proxy (land cover: {land.sources.get('landcover')})")
     fig.colorbar(im, ax=axs[0], fraction=0.046)
-    im = axs[1].imshow(land.elevation, cmap="terrain", extent=ext)
+    im = axs[1].imshow(land.elevation, cmap="copper", extent=ext)
     axs[1].set_title(f"elevation m ({land.sources.get('elevation')})")
     fig.colorbar(im, ax=axs[1], fraction=0.046)
     axs[2].imshow(land.road_mask, cmap="Greys", extent=ext)
@@ -58,15 +58,15 @@ def plot_estimates(land: Landscape, estimates, target: Path, start_xy=None, came
     for ax, e in zip(axs, estimates):
         ax.imshow(land.fuel, cmap="Greys", alpha=0.3, extent=ext)
         im = ax.imshow(np.ma.masked_less(e.probability, 0.02), cmap="hot_r", vmin=0, vmax=1, extent=ext)
-        ax.contour(np.flipud(land.road_mask.astype(float)), levels=[0.5], colors="royalblue", linewidths=0.6,
+        ax.contour(np.flipud(land.road_mask.astype(float)), levels=[0.5], colors="#3a3a3a", linewidths=0.6,
                    extent=ext)
         if start_xy is not None:
             sx, sy = start_xy
             ax.scatter((np.asarray(sx) - g.x0) / 1000, (np.asarray(sy) - (g.y0 - g.n * g.cell)) / 1000,
-                       s=6, c="cyan", label="plausible start points (observation)")
+                       s=6, c="#1f1f1f", label="plausible start points (observation)")
         if camera_xy is not None:
             ax.scatter([(camera_xy[0] - g.x0) / 1000], [(camera_xy[1] - (g.y0 - g.n * g.cell)) / 1000],
-                       marker="^", s=80, c="blue", label="camera")
+                       marker="^", s=90, c="#6b1a26", edgecolors="white", label="camera")
         if wind_to_deg is not None:
             b = np.deg2rad(wind_to_deg)
             ax.annotate("", xy=(0.12 + 0.08 * np.sin(b), 0.88 + 0.08 * np.cos(b)), xytext=(0.12, 0.88),
