@@ -77,7 +77,25 @@ firewatch detect path/to/image.jpg  # boxes + annotated image in outputs/detecti
 Results on the held-out D-Fire **test** split (180 images, CPU run, 5 epochs,
 416 px — a classroom demonstration, not an operational detector):
 
-DETECTOR_RESULTS
+| Class | Precision | Recall | mAP50 | mAP50-95 |
+|---|---|---|---|---|
+| fire | 0.641 | 0.566 | 0.620 | 0.295 |
+| smoke | 0.735 | 0.551 | 0.595 | 0.326 |
+| **all** | **0.688** | **0.559** | **0.608** | **0.311** |
+
+Training set: 840 images (98 negatives); validation 180; test 180. The
+validation mAP50 rose from 0.16 (epoch 1) to 0.57 (epoch 4); more epochs on a
+GPU at 640 px are the obvious next step. Smoke is harder to box tightly
+(fuzzy edges), fire is missed more often when small or distant.
+
+| Ground truth (test batch) | Predictions |
+|---|---|
+| ![labels](docs/img/detector_test_labels.jpg) | ![predictions](docs/img/detector_test_predictions.jpg) |
+
+End-to-end check with a real D-Fire test image (`AoF04279.jpg`) fed to the
+demo: the detector returns *fire 0.82* and *smoke 0.54*, which the coupling
+turns into a line of sight and spread maps. (The image is not from Gonfaron:
+it only exercises the pipeline.)
 
 ## 5. Build the fire-spread model (Model 2)
 
