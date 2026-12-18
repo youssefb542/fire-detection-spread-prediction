@@ -32,6 +32,14 @@ sight (observation); the coloured field is a model output. Dark lines: roads.*
 | 7. Open badge: Python, GitHub with a README | this repository | ✅ |
 | 7. Present the GitHub, explain the ideas, share the badge on LinkedIn | — | to do by the student |
 
+## Team
+
+Group project, EFREI Paris:
+
+- El Mehdi Youssef Baggar
+- Lamiae Raji
+- Riad Boughaba
+
 ## 1. Project overview
 
 | | Model 1 — fire, smoke and forest in images | Model 2 — fire spread estimation |
